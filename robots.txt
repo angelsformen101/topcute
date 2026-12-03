@@ -42,7 +42,7 @@ Allow: /rudrapur
 Allow: /bhimtal
 
 # Himachal Pradesh & Mountain Retreats
-Allow: /manali
+Allow: /oldmanali
 Allow: /himachal
 
 # Dehradun Sub-Districts & Micro-Zones

@@ -20,7 +20,7 @@ define('UNTOUCHED_PAGES', [
     'rudrapur.html',
     'ramnagar.html',
     'himachal.html',
-    'manali.html',
+    'oldmanali.html',
     'rishikesh.html',
     'mussoorie.html',
     'index.html',
