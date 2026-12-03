@@ -834,6 +834,7 @@
     const STORAGE_KEY_SESSION_ID = 'tcg_admin_session_id_v1';
     const STORAGE_KEY_LAST_ACTIVE = 'tcg_admin_last_active_v1';
     const STORAGE_KEY_CONTACTS = 'tcg_admin_contacts_v1';
+    const STORAGE_KEY_CONTACTS_META = 'tcg_admin_contacts_meta_v1';
 
     // 15 minutes of inactivity before automatic session expiry
     const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
@@ -1255,7 +1256,14 @@
     // DATA LOADING & SYNC
     // -----------------------------------------------------------------
     async function loadData() {
-      // 1. Try localStorage first (retains admin's live customizations)
+      // 1. Render localStorage immediately if cached
+      let localMeta = { updatedAt: 0 };
+      try {
+        localMeta = JSON.parse(localStorage.getItem(STORAGE_KEY_CONTACTS_META) || '{"updatedAt":0}');
+      } catch (e) { }
+      const localUpdatedAt = Number(localMeta && localMeta.updatedAt ? localMeta.updatedAt : 0);
+
+      let hasLocal = false;
       const cached = localStorage.getItem(STORAGE_KEY_CONTACTS);
       if (cached) {
         try {
@@ -1266,15 +1274,41 @@
               delete parsed.manali;
             }
             allContacts = parsed;
+            hasLocal = true;
             renderRegionPills();
             populateAnalyticsPageFilter();
             renderActiveView();
-            return;
           }
         } catch (e) { }
       }
 
-      // 2. Fetch default dataset from /admin/data/contacts.json
+      // 2. Check live Vercel cloud endpoint (/api/config?fresh=1) for latest cross-device changes
+      if (window.location.protocol !== 'file:') {
+        try {
+          const apiResp = await fetch('/api/config?fresh=1&_=' + Date.now(), { cache: 'no-store' });
+          const ct = (apiResp.headers.get('content-type') || '').toLowerCase();
+          if (apiResp.ok && ct.includes('application/json')) {
+            const payload = await apiResp.json();
+            const remoteUpdatedAt = Number(payload && payload.updatedAt ? payload.updatedAt : 0);
+            if (payload && payload.contacts && (!hasLocal || remoteUpdatedAt > localUpdatedAt)) {
+              allContacts = payload.contacts;
+              localStorage.setItem(STORAGE_KEY_CONTACTS, JSON.stringify(allContacts));
+              if (remoteUpdatedAt > 0) {
+                localStorage.setItem(STORAGE_KEY_CONTACTS_META, JSON.stringify({ updatedAt: remoteUpdatedAt }));
+              }
+              renderRegionPills();
+              populateAnalyticsPageFilter();
+              renderActiveView();
+              return;
+            }
+            if (hasLocal) return;
+          }
+        } catch (e) { }
+      }
+
+      if (hasLocal) return;
+
+      // 3. Fallback: static /admin/data/contacts.json
       try {
         const jsonUrl = getAdminAssetUrl('data/contacts.json');
         const resp = await fetch(jsonUrl);
@@ -1291,7 +1325,7 @@
         }
       } catch (e) { }
 
-      // 3. Fallback default contacts dataset (All 30 pages dynamic)
+      // 4. Fallback default contacts dataset (All 30 pages dynamic)
       allContacts = getDefaultContacts();
       localStorage.setItem(STORAGE_KEY_CONTACTS, JSON.stringify(allContacts));
       renderRegionPills();
@@ -1300,16 +1334,26 @@
     }
 
     async function syncDataToServer() {
-      // Always persist in localStorage for instant client-side synchronization
+      const updatedAt = Date.now();
+      // Always persist in localStorage + timestamp for instant client-side synchronization
       localStorage.setItem(STORAGE_KEY_CONTACTS, JSON.stringify(allContacts));
+      localStorage.setItem(STORAGE_KEY_CONTACTS_META, JSON.stringify({ updatedAt }));
 
-      // Synchronize with server-side api.php only if supported by backend
+      // Synchronize with PHP backend if hosted on PHP, else sync to Vercel /api/config cloud store
       if (backendSupportsPhp) {
         try {
           await fetch(getAdminAssetUrl('api.php'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'sync_all', data: allContacts })
+          });
+        } catch (e) { }
+      } else if (window.location.protocol !== 'file:') {
+        try {
+          await fetch('/api/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updatedAt, contacts: allContacts })
           });
         } catch (e) { }
       }
