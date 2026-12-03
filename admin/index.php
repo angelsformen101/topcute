@@ -430,6 +430,40 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
         }
 
+        // Action: Update Selected Pages
+        if ($action === 'update_selected_pages') {
+            $ids_raw = $_POST['selected_ids'] ?? '';
+            $sel_phone = trim($_POST['selected_phone'] ?? '');
+            $sel_wa = trim($_POST['selected_whatsapp'] ?? '');
+            $id_list = array_filter(array_map('trim', explode(',', $ids_raw)));
+
+            if (!empty($sel_phone) && !empty($id_list)) {
+                $clean_phone = clean_phone_number($sel_phone);
+                $clean_wa = !empty($sel_wa) ? clean_phone_number($sel_wa) : format_whatsapp_number($clean_phone);
+                if (strlen($clean_wa) === 10) {
+                    $clean_wa = '91' . $clean_wa;
+                }
+                $contacts = get_contacts_data();
+                $updated_count = 0;
+                foreach ($id_list as $pid) {
+                    if (!isset($contacts[$pid])) continue;
+                    $contacts[$pid]['phone'] = $clean_phone;
+                    $contacts[$pid]['whatsapp'] = $clean_wa;
+                    $contacts[$pid]['display_format'] = format_display_phone($clean_phone);
+                    $contacts[$pid]['is_custom'] = ($clean_phone !== '000000000');
+                    $contacts[$pid]['last_updated'] = date('Y-m-d H:i:s');
+                    $updated_count++;
+                }
+                save_contacts_data($contacts);
+                sync_master_variables($contacts);
+                $message = "Updated {$updated_count} selected page(s) with phone: {$clean_phone}";
+                $message_type = "success";
+            } else {
+                $message = "Please select at least one page and provide a valid phone number.";
+                $message_type = "error";
+            }
+        }
+
         // Action: Bulk Update All Pages
         if ($action === 'update_bulk_pages') {
             $bulk_phone = trim($_POST['bulk_phone'] ?? '');
@@ -588,6 +622,11 @@ ksort($regions);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Portal | Contact Number Manager</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/public/favicon-48x48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
   <!-- Prevent theme flicker & clean URL immediately -->
   <script>
@@ -865,6 +904,10 @@ ksort($regions);
 
         <div class="flex items-center gap-2 self-end sm:self-auto">
           <span id="filtered-count-badge" class="text-xs text-zinc-500 dark:text-zinc-400 mr-1">Showing <?= $total_pages ?> pages</span>
+          <button type="button" onclick="phpToggleSelectVisible()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium cursor-pointer transition-colors" title="Select / Deselect visible pages">
+            <i data-lucide="check-square" class="w-3.5 h-3.5 text-blue-500"></i>
+            <span>Select Visible</span>
+          </button>
           <div class="inline-flex rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-1">
             <button onclick="setViewMode('cards')" id="php-view-cards-btn" class="p-1.5 rounded-md text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 shadow-xs cursor-pointer transition-colors" title="Cards View">
               <i data-lucide="layout-grid" class="w-4 h-4"></i>
@@ -873,6 +916,14 @@ ksort($regions);
               <i data-lucide="table" class="w-4 h-4"></i>
             </button>
           </div>
+        </div>
+      </div>
+
+      <div id="php-selected-toolbar" class="hidden flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 text-xs">
+        <span class="font-semibold text-blue-800 dark:text-blue-200"><span id="php-selected-count">0</span> page(s) selected</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="phpClearSelected()" class="px-2.5 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 font-medium cursor-pointer">Clear</button>
+          <button type="button" onclick="openPhpSelectedModal()" class="px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer">Apply Number to Selected</button>
         </div>
       </div>
 
@@ -902,12 +953,15 @@ ksort($regions);
              data-region="<?= htmlspecialchars($p['region']) ?>">
           <div>
             <div class="flex items-start justify-between gap-2 mb-3">
-              <div>
-                <h4 class="font-bold text-sm text-zinc-900 dark:text-white leading-tight"><?= htmlspecialchars($p['name']) ?></h4>
-                <div class="flex items-center gap-1.5 mt-1">
-                  <span class="text-xs text-zinc-500 font-mono"><?= htmlspecialchars($p['filename']) ?></span>
-                  <span class="text-zinc-300 dark:text-zinc-700">•</span>
-                  <span class="text-xs text-zinc-500 font-medium"><?= htmlspecialchars($p['city']) ?></span>
+              <div class="flex items-start gap-2.5">
+                <input type="checkbox" class="php-page-cb mt-1 w-4 h-4 rounded text-blue-600 border-zinc-300 dark:border-zinc-700 cursor-pointer shrink-0" value="<?= htmlspecialchars($id) ?>" onchange="phpSyncSelection(this)" title="Select <?= htmlspecialchars($p['filename']) ?>">
+                <div>
+                  <h4 class="font-bold text-sm text-zinc-900 dark:text-white leading-tight"><?= htmlspecialchars($p['name']) ?></h4>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <span class="text-xs text-zinc-500 font-mono"><?= htmlspecialchars($p['filename']) ?></span>
+                    <span class="text-zinc-300 dark:text-zinc-700">•</span>
+                    <span class="text-xs text-zinc-500 font-medium"><?= htmlspecialchars($p['city']) ?></span>
+                  </div>
                 </div>
               </div>
               <?php if ($is_untouched): ?>
@@ -958,6 +1012,7 @@ ksort($regions);
         <table class="w-full text-left text-xs sm:text-sm">
           <thead class="bg-zinc-50 dark:bg-zinc-950 text-zinc-500 dark:text-zinc-400 uppercase text-[11px] font-semibold border-b border-zinc-200 dark:border-zinc-800">
             <tr>
+              <th class="px-3 py-3 w-8"><input type="checkbox" id="php-table-select-all" onchange="phpToggleSelectVisible(this.checked)" class="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer"></th>
               <th class="px-4 py-3">City / Page Name</th>
               <th class="px-4 py-3">File</th>
               <th class="px-4 py-3">Status</th>
@@ -980,6 +1035,7 @@ ksort($regions);
                   data-city="<?= strtolower(htmlspecialchars($p['city'])) ?>"
                   data-phone="<?= htmlspecialchars($phone) ?>"
                   data-region="<?= htmlspecialchars($p['region']) ?>">
+                <td class="px-3 py-3"><input type="checkbox" class="php-row-cb rounded border-zinc-300 dark:border-zinc-700 cursor-pointer" value="<?= htmlspecialchars($id) ?>" onchange="phpSyncSelection(this)"></td>
                 <td class="px-4 py-3 font-medium text-zinc-900 dark:text-white">
                   <div><?= htmlspecialchars($p['name']) ?></div>
                   <div class="text-[11px] text-zinc-400"><?= htmlspecialchars($p['city']) ?> • <?= htmlspecialchars($p['region']) ?></div>
@@ -1124,6 +1180,47 @@ ksort($regions);
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">Cancel</button>
           <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Save & Update Page</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SELECTED PAGES MODAL -->
+  <div id="php-selected-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 dark:bg-black/70 backdrop-blur-xs">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
+        <div>
+          <h3 class="text-base font-bold text-zinc-900 dark:text-white">Update Selected Pages</h3>
+          <p class="text-xs text-zinc-500 mt-0.5">Applying to <strong id="php-selected-modal-count">0</strong> selected page(s)</p>
+        </div>
+        <button onclick="closePhpSelectedModal()" class="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form method="POST" action="index.php" class="space-y-4">
+        <input type="hidden" name="action" value="update_selected_pages">
+        <input type="hidden" name="selected_ids" id="php-selected-ids-input">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">New Mobile / Calling Number (10 Digits)</label>
+          <div class="flex">
+            <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800 text-xs text-zinc-600 dark:text-zinc-400 font-medium">+91</span>
+            <input type="tel" name="selected_phone" required pattern="[0-9]{10}" placeholder="9876543210"
+              class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-r-lg py-2 px-3 text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="php-sel-same-wa" checked onchange="document.getElementById('php-sel-wa-group').classList.toggle('hidden', this.checked)"
+            class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-zinc-300 dark:border-zinc-700 cursor-pointer">
+          <label for="php-sel-same-wa" class="text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">Auto set WhatsApp to 91 + mobile number</label>
+        </div>
+        <div id="php-sel-wa-group" class="hidden">
+          <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">WhatsApp Number</label>
+          <input type="text" name="selected_whatsapp" placeholder="919876543210"
+            class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg py-2 px-3 text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closePhpSelectedModal()" class="px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Apply to Selected Pages</button>
         </div>
       </form>
     </div>
@@ -1430,6 +1527,52 @@ ksort($regions);
     const wa = document.getElementById('modal-wa-input').value.replace(/[^0-9]/g, '') || ('91' + p);
     document.getElementById('preview-tel').innerText = 'tel:' + p;
     document.getElementById('preview-wa').innerText = 'https://wa.me/' + wa;
+  }
+
+  const phpSelectedIds = new Set();
+  function phpSyncSelection(cb) {
+    if (cb.checked) phpSelectedIds.add(cb.value);
+    else phpSelectedIds.delete(cb.value);
+    document.querySelectorAll('.php-page-cb, .php-row-cb').forEach(el => {
+      el.checked = phpSelectedIds.has(el.value);
+    });
+    const tb = document.getElementById('php-selected-toolbar');
+    const cnt = document.getElementById('php-selected-count');
+    if (cnt) cnt.textContent = phpSelectedIds.size;
+    if (tb) tb.classList.toggle('hidden', phpSelectedIds.size === 0);
+  }
+  function phpToggleSelectVisible(explicitState) {
+    const visibleCards = Array.from(document.querySelectorAll('.page-card:not(.hidden) .php-page-cb'));
+    const shouldSelect = typeof explicitState === 'boolean'
+      ? explicitState
+      : !visibleCards.every(cb => phpSelectedIds.has(cb.value));
+    visibleCards.forEach(cb => {
+      if (shouldSelect) phpSelectedIds.add(cb.value);
+      else phpSelectedIds.delete(cb.value);
+    });
+    document.querySelectorAll('.php-page-cb, .php-row-cb').forEach(el => {
+      el.checked = phpSelectedIds.has(el.value);
+    });
+    const tb = document.getElementById('php-selected-toolbar');
+    const cnt = document.getElementById('php-selected-count');
+    if (cnt) cnt.textContent = phpSelectedIds.size;
+    if (tb) tb.classList.toggle('hidden', phpSelectedIds.size === 0);
+  }
+  function phpClearSelected() {
+    phpSelectedIds.clear();
+    document.querySelectorAll('.php-page-cb, .php-row-cb').forEach(el => { el.checked = false; });
+    const tb = document.getElementById('php-selected-toolbar');
+    if (tb) tb.classList.add('hidden');
+  }
+  function openPhpSelectedModal() {
+    if (phpSelectedIds.size === 0) return;
+    document.getElementById('php-selected-ids-input').value = Array.from(phpSelectedIds).join(',');
+    document.getElementById('php-selected-modal-count').textContent = phpSelectedIds.size;
+    document.getElementById('php-selected-modal').classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  }
+  function closePhpSelectedModal() {
+    document.getElementById('php-selected-modal').classList.add('hidden');
   }
 
   function openBulkModal() {
