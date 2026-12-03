@@ -1,109 +1,331 @@
 /**
- * =========================================================================
- * TOP CUTE GIRLS - DYNAMIC CONTACT NUMBER BINDING SYSTEM
- * =========================================================================
- * Fetches the master contact variable for this page and dynamically binds
- * it to all contact entries (headers, companion cards, footers, schema,
- * and fixed floating Call / WhatsApp action buttons).
- * Master variable value is defined & controlled by the Admin Panel.
+ * Dynamic Contact Dispatcher & Click Analytics Engine (TopCuteGirls)
+ * Applies page-level master contact updates (Admin Panel / LocalStorage / Config)
+ * and tracks Call & WhatsApp button clicks with session duration.
  */
-
 (function () {
-  'use strict';
+  const PAGE_LOAD_TIME = Date.now();
+  const CONTACTS_STORAGE_KEY = 'tcg_admin_contacts_v1';
+  const CLICKS_STORAGE_KEY = 'tcg_clicks_data';
+  let activePhone = '';
+  let activeWhatsapp = '';
+  let activeDisplay = '';
+  let activePageId = '';
 
-  function applyContactVariable() {
-    if (!window.PAGE_CONTACT) {
-      return;
+  function resolvePageId() {
+    if (window.PAGE_CONTACT && window.PAGE_CONTACT.id) {
+      return String(window.PAGE_CONTACT.id).toLowerCase();
     }
+    const seg = window.location.pathname.split('/').pop() || '';
+    const cleaned = seg.replace(/\.html?$/i, '').toLowerCase();
+    return cleaned || 'index';
+  }
 
-    // 1. Check if the Admin Panel defined an updated master value in localStorage
+  function resolvePageFilename() {
+    const id = resolvePageId();
+    return id === 'index' ? 'index.html' : id + '.html';
+  }
+
+  function normalizePhoneDigits(val) {
+    return String(val || '').replace(/\D+/g, '');
+  }
+
+  function formatDisplay(phoneDigits, explicitDisplay) {
+    if (explicitDisplay && String(explicitDisplay).trim()) {
+      return String(explicitDisplay).trim();
+    }
+    return phoneDigits ? '+91-' + phoneDigits : '+91-000000000';
+  }
+
+  function formatWaDigits(waRaw, phoneDigits) {
+    const cleaned = String(waRaw || '').replace(/\D+/g, '');
+    if (cleaned) return cleaned;
+    if (!phoneDigits) return '91000000000';
+    return phoneDigits.length === 10 || phoneDigits === '000000000'
+      ? '91' + phoneDigits
+      : phoneDigits;
+  }
+
+  function getResolvedContact() {
+    const pageId = resolvePageId();
+    let cfg = null;
+
+    // 1. Check Admin LocalStorage Override (instant cross-tab update)
     try {
-      const stored = localStorage.getItem('tcg_admin_contacts_v1');
+      const stored = localStorage.getItem(CONTACTS_STORAGE_KEY);
       if (stored) {
         const allContacts = JSON.parse(stored);
-        const pageId = window.PAGE_CONTACT.id || window.location.pathname.split('/').pop().replace('.html', '');
-        if (allContacts && allContacts[pageId]) {
-          const item = allContacts[pageId];
-          if (item.phone) window.PAGE_CONTACT.phone = item.phone;
-          if (item.whatsapp) window.PAGE_CONTACT.whatsapp = item.whatsapp;
-          if (item.display_format) {
-            window.PAGE_CONTACT.display = item.display_format;
-          } else if (item.phone) {
-            window.PAGE_CONTACT.display = '+91-' + item.phone;
-          }
+        if (allContacts) {
+          cfg = allContacts[pageId] || (pageId === 'oldmanali' ? allContacts['manali'] : null) || null;
         }
       }
-    } catch (e) {
-      // Storage unavailable or cross-origin - fallback to inline master variable
+    } catch (e) { }
+
+    // 2. Fall back to inline PAGE_CONTACT or SITE_CONTACTS master registry
+    if (!cfg && window.PAGE_CONTACT) {
+      cfg = window.PAGE_CONTACT;
+    } else if (!cfg && window.SITE_CONTACTS) {
+      cfg = window.SITE_CONTACTS[pageId] || (pageId === 'oldmanali' ? window.SITE_CONTACTS['manali'] : null) || null;
     }
 
-    const phone = window.PAGE_CONTACT.phone || '000000000';
-    const whatsapp = window.PAGE_CONTACT.whatsapp || ('91' + phone);
-    const display = window.PAGE_CONTACT.display || ('+91-' + phone);
+    if (!cfg && window.PAGE_CONTACT) {
+      cfg = window.PAGE_CONTACT;
+    }
 
-    // 2. Bind to all telephone links on the page (Header, Mobile Menu, Cards, Footer)
-    document.querySelectorAll('a[href^="tel:"]').forEach(link => {
-      link.href = 'tel:' + phone;
-      
-      // Update any child text element displaying the phone number
-      const span = link.querySelector('span');
-      if (span) {
-        const txt = span.textContent.trim();
-        if (/Call \+91/i.test(txt)) {
-          span.textContent = 'Call ' + display;
-        } else if (/\+91/i.test(txt) || /[0-9]{10}/.test(txt)) {
-          span.textContent = display;
-        }
+    const rawPhone = (cfg && cfg.phone) ? String(cfg.phone).trim() : (window.PAGE_CONTACT && window.PAGE_CONTACT.phone) || '000000000';
+    const cleanPhone = normalizePhoneDigits(rawPhone) || '000000000';
+    const waPhone = formatWaDigits(cfg && cfg.whatsapp, cleanPhone);
+    const displayPhone = formatDisplay(cleanPhone, cfg && (cfg.display || cfg.display_format));
+
+    return {
+      pageId: pageId,
+      phone: cleanPhone,
+      whatsapp: waPhone,
+      display: displayPhone
+    };
+  }
+
+  function updateContacts() {
+    const resolved = getResolvedContact();
+    activePageId = resolved.pageId;
+    activePhone = resolved.phone;
+    activeWhatsapp = resolved.whatsapp;
+    activeDisplay = resolved.display;
+
+    if (window.PAGE_CONTACT) {
+      window.PAGE_CONTACT.phone = activePhone;
+      window.PAGE_CONTACT.whatsapp = activeWhatsapp;
+      window.PAGE_CONTACT.display = activeDisplay;
+    }
+
+    // 1. Update all tel: links on the page
+    document.querySelectorAll('a[href^="tel:"], a[href^="TEL:"]').forEach(function (el) {
+      el.setAttribute('href', 'tel:' + activePhone);
+      const innerSpan = el.querySelector('span');
+      if (innerSpan && /(\+91[-\s]*)?\d{5,}/.test(innerSpan.textContent)) {
+        innerSpan.textContent = activeDisplay;
+      } else if (el.children.length === 0 && /(\+91[-\s]*)?\d{5,}/.test(el.textContent)) {
+        el.textContent = activeDisplay;
       }
     });
 
-    // 3. Bind to all WhatsApp links on the page (preserving specific girl names in query params)
-    document.querySelectorAll('a[href*="wa.me/"]').forEach(link => {
-      const href = link.getAttribute('href');
-      if (!href) return;
-      const questionIndex = href.indexOf('?');
-      const query = questionIndex !== -1 ? href.substring(questionIndex) : '';
-      link.href = 'https://wa.me/' + whatsapp + query;
+    // 2. Update all WhatsApp wa.me links while preserving pre-filled ?text= messages
+    document.querySelectorAll('a[href*="wa.me/"]').forEach(function (el) {
+      const currentHref = el.getAttribute('href') || '';
+      const qIndex = currentHref.indexOf('?');
+      const queryPart = qIndex !== -1 ? currentHref.slice(qIndex) : '';
+      el.setAttribute('href', 'https://wa.me/' + activeWhatsapp + queryPart);
     });
 
-    // 4. Bind specifically to floating action buttons
+    // 3. Update floating action buttons explicitly
     const floatCall = document.getElementById('floating-call-btn');
     if (floatCall) {
-      floatCall.href = 'tel:' + phone;
+      floatCall.setAttribute('href', 'tel:' + activePhone);
     }
     const floatWa = document.getElementById('floating-whatsapp-btn');
     if (floatWa) {
-      floatWa.href = 'https://wa.me/' + whatsapp;
+      const curWa = floatWa.getAttribute('href') || '';
+      const qIndex = curWa.indexOf('?');
+      const queryPart = qIndex !== -1 ? curWa.slice(qIndex) : '';
+      floatWa.setAttribute('href', 'https://wa.me/' + activeWhatsapp + queryPart);
     }
 
-    // 5. Bind to any explicit contact data elements
-    document.querySelectorAll('[data-contact="phone"]').forEach(el => el.textContent = phone);
-    document.querySelectorAll('[data-contact="whatsapp"]').forEach(el => el.textContent = '+' + whatsapp);
-    document.querySelectorAll('[data-contact="display"]').forEach(el => el.textContent = display);
-
-    // 6. Bind to JSON-LD SEO structured data schema
-    document.querySelectorAll('script[type="application/ld+json"]').forEach(script => {
-      try {
-        const text = script.textContent;
-        if (text.includes('"telephone"')) {
-          script.textContent = text.replace(/"telephone":\s*"[^"]+"/g, `"telephone": "${display}"`);
-        }
-      } catch (e) {}
+    // 4. Update explicit data-contact elements
+    document.querySelectorAll('[data-contact="phone"]').forEach(function (el) {
+      el.textContent = activePhone;
+      if (el.tagName === 'A') el.setAttribute('href', 'tel:' + activePhone);
+    });
+    document.querySelectorAll('[data-contact="phone-display"]').forEach(function (el) {
+      el.textContent = activeDisplay;
+    });
+    document.querySelectorAll('[data-contact="whatsapp"]').forEach(function (el) {
+      el.textContent = '+' + activeWhatsapp;
+      if (el.tagName === 'A') el.setAttribute('href', 'https://wa.me/' + activeWhatsapp);
     });
 
-    // 7. Ensure Lucide icons are rendered for dynamic elements
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
+    // 5. Update JSON-LD Schema dynamically if present
+    document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+      if (s.textContent.indexOf('"telephone"') !== -1) {
+        s.textContent = s.textContent.replace(/"telephone":\s*"[^"]+"/, '"telephone": "' + activeDisplay + '"');
+      }
+    });
+  }
+
+  // Try fetching server contacts JSON silently to stay fresh on Vercel / PHP static hosting
+  function syncFromServerContacts() {
+    if (window.location.protocol === 'file:') return;
+    fetch('./admin/data/contacts.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || typeof data !== 'object') return;
+        const pageId = resolvePageId();
+        const serverEntry = data[pageId] || (pageId === 'oldmanali' ? data['manali'] : null);
+        if (!serverEntry) return;
+        const hasLocalOverride = !!localStorage.getItem(CONTACTS_STORAGE_KEY);
+        if (!hasLocalOverride) {
+          window.SITE_CONTACTS = window.SITE_CONTACTS || {};
+          window.SITE_CONTACTS[pageId] = {
+            phone: serverEntry.phone,
+            whatsapp: serverEntry.whatsapp,
+            display: serverEntry.display_format || ('+91-' + serverEntry.phone)
+          };
+          updateContacts();
+        }
+      })
+      .catch(function () { });
+  }
+
+  function formatDuration(seconds) {
+    if (seconds < 60) return seconds + 's';
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return mins + 'm ' + secs + 's';
+  }
+
+  function getDeviceType() {
+    const ua = navigator.userAgent || '';
+    if (/tablet|ipad/i.test(ua)) return 'Tablet';
+    if (/mobile|android|iphone|ipod/i.test(ua)) return 'Mobile';
+    return 'Desktop';
+  }
+
+  function sendClickToBackend(clickData) {
+    if (window.location.protocol === 'file:') return;
+    const bodyStr = JSON.stringify(clickData);
+    let cachedEp = '';
+    try { cachedEp = sessionStorage.getItem('tcg_track_ep') || ''; } catch (e) { }
+
+    if (cachedEp) {
+      try {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(cachedEp, new Blob([bodyStr], { type: 'application/json' }));
+          return;
+        }
+      } catch (e) { }
+      fetch(cachedEp, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: bodyStr,
+        keepalive: true
+      }).catch(function () { });
+      return;
     }
+
+    // Auto-detect PHP backend vs Vercel serverless endpoint once
+    fetch('./admin/api.php?action=record_click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: bodyStr,
+      keepalive: true
+    })
+      .then(function (res) {
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && ct.indexOf('application/json') !== -1) {
+          try { sessionStorage.setItem('tcg_track_ep', './admin/api.php?action=record_click'); } catch (e) { }
+          return;
+        }
+        throw new Error('PHP API inactive');
+      })
+      .catch(function () {
+        fetch('/api/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: bodyStr,
+          keepalive: true
+        })
+          .then(function (r2) {
+            if (r2.ok) {
+              try { sessionStorage.setItem('tcg_track_ep', '/api/track'); } catch (e) { }
+            }
+          })
+          .catch(function () { });
+      });
   }
 
-  // Execute immediately if DOM is ready, or listen for DOMContentLoaded
+  function recordClick(type, label) {
+    const durationSeconds = Math.max(0, Math.round((Date.now() - PAGE_LOAD_TIME) / 1000));
+    const now = new Date();
+    const clickData = {
+      id: 'clk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      site: 'TopCuteGirls',
+      type: type,
+      page: resolvePageFilename(),
+      pageId: resolvePageId(),
+      label: (label || (type === 'whatsapp' ? 'WhatsApp Chat' : 'Call Now')).slice(0, 120),
+      phone: type === 'whatsapp' ? ('+' + (activeWhatsapp || '91000000000')) : (activeDisplay || '+91-000000000'),
+      durationSeconds: durationSeconds,
+      durationFormatted: formatDuration(durationSeconds),
+      timestamp: now.toISOString(),
+      localTime: now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+      device: getDeviceType()
+    };
+
+    try {
+      const existing = JSON.parse(localStorage.getItem(CLICKS_STORAGE_KEY) || '[]');
+      existing.unshift(clickData);
+      if (existing.length > 5000) existing.length = 5000;
+      localStorage.setItem(CLICKS_STORAGE_KEY, JSON.stringify(existing));
+    } catch (e) { }
+
+    try {
+      window.dispatchEvent(new CustomEvent('tcg_click_recorded', { detail: clickData }));
+    } catch (e) { }
+
+    sendClickToBackend(clickData);
+  }
+
+  // Capture-phase delegation tracks all floating & in-page Call / WhatsApp clicks cleanly
+  document.addEventListener('click', function (e) {
+    const target = e.target;
+    const anchor = target && target.closest ? target.closest('a') : null;
+    if (!anchor) return;
+
+    const href = (anchor.getAttribute('href') || '').trim();
+    const hrefLower = href.toLowerCase();
+    const id = anchor.id || '';
+
+    let type = null;
+    if (id === 'floating-call-btn' || hrefLower.startsWith('tel:')) {
+      type = 'call';
+    } else if (id === 'floating-whatsapp-btn' || hrefLower.indexOf('wa.me/') !== -1) {
+      type = 'whatsapp';
+    }
+    if (!type) return;
+
+    let label = '';
+    if (id === 'floating-call-btn') {
+      label = 'Floating Call Button';
+    } else if (id === 'floating-whatsapp-btn') {
+      label = 'Floating WhatsApp Button';
+    } else {
+      label = (anchor.textContent || anchor.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+    }
+
+    recordClick(type, label);
+  }, true);
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyContactVariable);
+    document.addEventListener('DOMContentLoaded', function () {
+      updateContacts();
+      syncFromServerContacts();
+    });
   } else {
-    applyContactVariable();
+    updateContacts();
+    syncFromServerContacts();
   }
 
-  // Globally exposed updater function
-  window.refreshContactNumbers = applyContactVariable;
+  window.addEventListener('storage', function (e) {
+    if (e.key === CONTACTS_STORAGE_KEY) {
+      updateContacts();
+    }
+  });
+
+  window.TopCuteTracker = {
+    updateContacts: updateContacts,
+    recordClick: recordClick,
+    getPageId: resolvePageId
+  };
 })();

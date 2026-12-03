@@ -13,26 +13,11 @@ define('ROOT_DIR', dirname(__DIR__));
 define('DATA_DIR', __DIR__ . DIRECTORY_SEPARATOR . 'data');
 define('CONTACTS_FILE', DATA_DIR . DIRECTORY_SEPARATOR . 'contacts.json');
 define('CONFIG_FILE', DATA_DIR . DIRECTORY_SEPARATOR . 'config.json');
+define('CLICKS_FILE', DATA_DIR . DIRECTORY_SEPARATOR . 'clicks.json');
 define('CONFIG_JS_FILE', ROOT_DIR . DIRECTORY_SEPARATOR . 'contacts-config.js');
 
-// 15 Protected pages that MUST NOT be touched
-define('UNTOUCHED_PAGES', [
-    'rudrapur.html',
-    'ramnagar.html',
-    'himachal.html',
-    'oldmanali.html',
-    'rishikesh.html',
-    'mussoorie.html',
-    'index.html',
-    'gurgaon.html',
-    'indore.html',
-    'ghaziabad.html',
-    'chandigarh.html',
-    'bangalore.html',
-    'mumbai.html',
-    'delhi.html',
-    'dehradun.html'
-]);
+// All 30 directory pages are dynamically managed by Admin Panel
+define('UNTOUCHED_PAGES', []);
 
 // Ensure data directory exists
 if (!is_dir(DATA_DIR)) {
@@ -185,12 +170,71 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(['status' => 'success', 'message' => 'Master variables synchronized successfully.']);
             exit;
         }
+
+        // 4. Action: Clear Clicks Analytics
+        if ($action === 'clear_clicks') {
+            $mode = $payload['mode'] ?? 'all';
+            $clicks = file_exists(CLICKS_FILE) ? (json_decode(@file_get_contents(CLICKS_FILE), true) ?: []) : [];
+            if ($mode === 'all') {
+                $clicks = [];
+            } elseif (!empty($payload['id'])) {
+                $targetId = (string)$payload['id'];
+                $clicks = array_values(array_filter($clicks, function ($c) use ($targetId) {
+                    return (($c['id'] ?? '') !== $targetId);
+                }));
+            } elseif (!empty($payload['ids']) && is_array($payload['ids'])) {
+                $idSet = array_flip(array_map('strval', $payload['ids']));
+                $clicks = array_values(array_filter($clicks, function ($c) use ($idSet) {
+                    return !isset($idSet[(string)($c['id'] ?? '')]);
+                }));
+            }
+            @file_put_contents(CLICKS_FILE, json_encode($clicks, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+            echo json_encode(['status' => 'success', 'count' => count($clicks)]);
+            exit;
+        }
+    }
+
+    // 5. Action via query param: Record Click Event (?action=record_click)
+    $queryAction = $_GET['action'] ?? '';
+    $clickPayload = json_decode(file_get_contents('php://input'), true);
+    if ($queryAction === 'record_click' && is_array($clickPayload)) {
+        $clicks = file_exists(CLICKS_FILE) ? (json_decode(@file_get_contents(CLICKS_FILE), true) ?: []) : [];
+        if (!is_array($clicks)) $clicks = [];
+        $entry = [
+            'id' => substr((string)($clickPayload['id'] ?? ('clk_' . time())), 0, 64),
+            'site' => 'TopCuteGirls',
+            'type' => (($clickPayload['type'] ?? '') === 'whatsapp') ? 'whatsapp' : 'call',
+            'page' => substr((string)($clickPayload['page'] ?? 'index.html'), 0, 80),
+            'pageId' => substr((string)($clickPayload['pageId'] ?? 'index'), 0, 60),
+            'label' => substr((string)($clickPayload['label'] ?? 'Button Click'), 0, 120),
+            'phone' => substr((string)($clickPayload['phone'] ?? ''), 0, 32),
+            'durationSeconds' => max(0, (int)($clickPayload['durationSeconds'] ?? 0)),
+            'durationFormatted' => substr((string)($clickPayload['durationFormatted'] ?? '0s'), 0, 20),
+            'timestamp' => substr((string)($clickPayload['timestamp'] ?? gmdate('c')), 0, 40),
+            'localTime' => substr((string)($clickPayload['localTime'] ?? date('Y-m-d H:i:s')), 0, 40),
+            'device' => substr((string)($clickPayload['device'] ?? 'Desktop'), 0, 20)
+        ];
+        array_unshift($clicks, $entry);
+        if (count($clicks) > 5000) {
+            $clicks = array_slice($clicks, 0, 5000);
+        }
+        @file_put_contents(CLICKS_FILE, json_encode($clicks, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        echo json_encode(['status' => 'success', 'total' => count($clicks)]);
+        exit;
     }
 }
 
 // GET Requests
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $q = $_GET['action'] ?? '';
+    if ($q === 'get_clicks') {
+        if (file_exists(CLICKS_FILE)) {
+            echo file_get_contents(CLICKS_FILE);
+        } else {
+            echo json_encode([]);
+        }
+        exit;
+    }
     if ($q === 'config') {
         $cfg = get_config();
         echo json_encode([

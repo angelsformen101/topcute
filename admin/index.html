@@ -255,29 +255,30 @@
         <!-- Variable Active -->
         <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Variable Active</span>
+            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Dynamic Active Pages</span>
             <div class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
               <i data-lucide="check-circle" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-emerald-600 dark:text-emerald-400" id="stat-active">15</span>
-            <span class="text-xs text-emerald-600 dark:text-emerald-400/80">Dynamic Master Sync</span>
+            <span class="text-2xl font-bold text-emerald-600 dark:text-emerald-400" id="stat-active">30</span>
+            <span class="text-xs text-emerald-600 dark:text-emerald-400/80">All Pages Synced</span>
           </div>
         </div>
 
-        <!-- Protected Untouched -->
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
+        <!-- Tracked Button Clicks -->
+        <div onclick="switchAdminTab('analytics')" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-blue-500/50 rounded-xl p-4 shadow-sm cursor-pointer transition-colors">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Untouched Pages</span>
-            <div class="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
-              <i data-lucide="shield" class="w-4 h-4"></i>
+            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Tracked Button Clicks</span>
+            <div class="p-1.5 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400">
+              <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-amber-600 dark:text-amber-400" id="stat-untouched">15</span>
-            <span class="text-xs text-amber-600 dark:text-amber-400/80">Strictly Preserved</span>
+            <span class="text-2xl font-bold text-violet-600 dark:text-violet-400" id="stat-total-clicks">0</span>
+            <span class="text-xs text-zinc-500" id="stat-clicks-split">0 Call • 0 WA</span>
           </div>
+        </div>
         </div>
 
         <!-- System Architecture -->
@@ -294,6 +295,31 @@
           </div>
         </div>
       </div>
+
+      <!-- Section Tab Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+        <div class="inline-flex rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-1 gap-1">
+          <button onclick="switchAdminTab('directory')" id="tab-btn-directory"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-xs transition-colors cursor-pointer">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>Contact Numbers (30)</span>
+          </button>
+          <button onclick="switchAdminTab('analytics')" id="tab-btn-analytics"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-violet-500"></i>
+            <span>Click Analytics</span>
+            <span id="nav-clicks-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300">0</span>
+          </button>
+        </div>
+
+        <button onclick="loadClicksData(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium cursor-pointer transition-colors">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Refresh Clicks</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: DIRECTORY PAGES VIEW -->
+      <div id="directory-view" class="space-y-6">
 
       <!-- Search & Filters Bar -->
       <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 sm:p-4 shadow-sm space-y-3">
@@ -325,15 +351,9 @@
           </div>
         </div>
 
-        <!-- Filter Pills -->
-        <div class="flex flex-wrap gap-1.5 pt-1 text-xs">
+        <!-- Dynamic Filter Pills -->
+        <div id="region-pills-container" class="flex flex-wrap gap-1.5 pt-1 text-xs">
           <button onclick="filterRegion('ALL')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer bg-blue-600 text-white" data-region="ALL">All Pages (30)</button>
-          <button onclick="filterRegion('Uttarakhand')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700" data-region="Uttarakhand">Uttarakhand (6)</button>
-          <button onclick="filterRegion('Delhi NCR & UP')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700" data-region="Delhi NCR & UP">Delhi NCR & UP (4)</button>
-          <button onclick="filterRegion('Metros & Capital')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700" data-region="Metros & Capital">Metros (4)</button>
-          <button onclick="filterRegion('Other Cities')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700" data-region="Other Cities">Other Major (16)</button>
-          <button onclick="filterRegion('VARIABLE_ONLY')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer bg-zinc-100 dark:bg-zinc-800 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40" data-region="VARIABLE_ONLY">Variable Active (15)</button>
-          <button onclick="filterRegion('UNTOUCHED_ONLY')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer bg-zinc-100 dark:bg-zinc-800 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40" data-region="UNTOUCHED_ONLY">Untouched (15)</button>
         </div>
       </div>
 
@@ -353,6 +373,7 @@
                 <th class="px-4 py-3">Status</th>
                 <th class="px-4 py-3">Calling Number</th>
                 <th class="px-4 py-3">WhatsApp</th>
+                <th class="px-4 py-3">Clicks</th>
                 <th class="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
@@ -370,11 +391,124 @@
         <p class="text-xs text-zinc-500 mt-1">Try searching for a different keyword or reset filters.</p>
         <button onclick="resetFilters()" class="mt-3 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">Reset Filters</button>
       </div>
+
+      </div><!-- END TAB 1 -->
+
+      <!-- TAB 2: CLICK ANALYTICS VIEW -->
+      <div id="analytics-view" class="hidden space-y-6">
+        <!-- Analytics Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total Clicks</span>
+              <div class="p-1.5 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400">
+                <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-2xl font-bold text-zinc-900 dark:text-white" id="analytics-total-clicks">0</div>
+          </div>
+
+          <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Call Button Clicks</span>
+              <div class="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                <i data-lucide="phone-call" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-2xl font-bold text-blue-600 dark:text-blue-400" id="analytics-call-clicks">0</div>
+          </div>
+
+          <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">WhatsApp Clicks</span>
+              <div class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400" id="analytics-wa-clicks">0</div>
+          </div>
+
+          <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Avg. Time Before Click</span>
+              <div class="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
+                <i data-lucide="timer" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400" id="analytics-avg-duration">0s</div>
+          </div>
+        </div>
+
+        <!-- Per-Page Click Breakdown -->
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Page-wise Click Breakdown</h3>
+            <span class="text-[11px] text-zinc-400" id="analytics-active-pages-count">0 pages with clicks</span>
+          </div>
+          <div id="analytics-page-breakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+            <div class="text-zinc-500 dark:text-zinc-400 col-span-full py-2">No clicks recorded yet. Click any Call or WhatsApp button on any page to record activity.</div>
+          </div>
+        </div>
+
+        <!-- Click Filters & Actions -->
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="clicks-filter-page" onchange="renderClicksAnalytics()"
+              class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg py-1.5 px-3 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-blue-500">
+              <option value="ALL">All Pages</option>
+            </select>
+            <select id="clicks-filter-type" onchange="renderClicksAnalytics()"
+              class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg py-1.5 px-3 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-blue-500">
+              <option value="ALL">All Actions (Call &amp; WA)</option>
+              <option value="call">Call Button Only</option>
+              <option value="whatsapp">WhatsApp Only</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportClicksCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-xs font-medium cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </button>
+            <button id="clear-selected-clicks-btn" onclick="clearSelectedClicks()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete Selected (<span id="selected-clicks-count">0</span>)
+            </button>
+            <button onclick="clearAllClicks()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/60 text-xs font-semibold cursor-pointer">
+              <i data-lucide="trash" class="w-3.5 h-3.5"></i> Clear History
+            </button>
+          </div>
+        </div>
+
+        <!-- Clicks Log Table -->
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-zinc-50 dark:bg-zinc-950 text-zinc-500 dark:text-zinc-400 uppercase text-[11px] font-semibold border-b border-zinc-200 dark:border-zinc-800">
+                <tr>
+                  <th class="px-3 py-3 w-8">
+                    <input type="checkbox" id="select-all-clicks" onchange="toggleSelectAllClicks(this.checked)" class="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer">
+                  </th>
+                  <th class="px-3 py-3">Type</th>
+                  <th class="px-3 py-3">Page</th>
+                  <th class="px-3 py-3">Button Label</th>
+                  <th class="px-3 py-3">Target Number</th>
+                  <th class="px-3 py-3">Stay Duration</th>
+                  <th class="px-3 py-3">Device</th>
+                  <th class="px-3 py-3">Time (IST)</th>
+                  <th class="px-3 py-3 text-right">Remove</th>
+                </tr>
+              </thead>
+              <tbody id="clicks-table-body" class="divide-y divide-zinc-200 dark:divide-zinc-800 text-zinc-800 dark:text-zinc-200">
+                <tr><td colspan="9" class="px-4 py-8 text-center text-zinc-500">No clicks recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- END TAB 2 -->
     </main>
 
     <!-- Simple Minimal Footer -->
     <footer class="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-xs text-zinc-500 dark:text-zinc-400 flex flex-col items-center justify-center gap-2">
-      <div>Top Cute Girls Admin Panel • Zero Database Pure PHP File Sync • 15 Active / 15 Untouched Protected</div>
+      <div>Top Cute Girls Admin Panel • Zero Database File Sync • All 30 Pages Active &amp; Click Tracking Enabled</div>
       <div>
         <a href="https://www.dmca.com/compliance/www.topcutegirls.org" title="DMCA Compliance information for www.topcutegirls.org"><img src="https://www.dmca.com/img/dmca-compliant-grayscale.png" alt="DMCA compliant image" /></a>
       </div>
@@ -456,16 +590,16 @@
       <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
         <div>
           <h3 class="text-base font-bold text-zinc-900 dark:text-white">Bulk Update Contact Number</h3>
-          <p class="text-xs text-zinc-500 mt-0.5">Applies to all 15 Variable Active city pages simultaneously</p>
+          <p class="text-xs text-zinc-500 mt-0.5">Applies to all 30 active directory pages simultaneously</p>
         </div>
         <button onclick="closeBulkModal()" class="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-        <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 text-amber-600 mt-0.5"></i>
-        <span><strong>Safety Guard:</strong> The 15 protected pages (Rudrapur, Ramnagar, Manali, index, etc.) are strictly protected and will remain 100% untouched.</span>
+      <div class="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 text-xs text-blue-800 dark:text-blue-300 flex items-start gap-2">
+        <i data-lucide="info" class="w-4 h-4 shrink-0 text-blue-600 mt-0.5"></i>
+        <span><strong>Full Network Sync:</strong> All 30 public HTML pages (including index, major metros, Rudrapur, Ramnagar, Old Manali, Rishikesh, Mussoorie) use the dynamic contact dispatcher and will update together.</span>
       </div>
 
       <form id="bulk-form" onsubmit="handleSaveBulk(event)" class="space-y-4">
@@ -491,7 +625,7 @@
           </button>
           <button type="submit"
             class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer transition-colors">
-            Apply to All 15 Active Pages
+            Apply to All 30 Active Pages
           </button>
         </div>
       </form>
@@ -518,50 +652,40 @@
         <div class="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-2">
           <div class="font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
             <i data-lucide="check-circle" class="w-4 h-4 text-emerald-500"></i>
-            15 Active Variable Pages (Dynamic Master Variable)
+            All 30 Directory Pages Active (Dynamic Contact + Floating Buttons + Click Analytics)
           </div>
-          <p class="text-zinc-600 dark:text-zinc-400">These pages fetch contact numbers dynamically via <code class="bg-zinc-200 dark:bg-zinc-800 px-1 py-0.5 rounded text-[11px]">contacts.js</code> from the master variable defined by this admin panel:</p>
+          <p class="text-zinc-600 dark:text-zinc-400">Every city page loads <code class="bg-zinc-200 dark:bg-zinc-800 px-1 py-0.5 rounded text-[11px]">contacts-config.js</code> and <code class="bg-zinc-200 dark:bg-zinc-800 px-1 py-0.5 rounded text-[11px]">contacts.js</code>, displays floating Call &amp; WhatsApp buttons, syncs dynamically with this panel, and tracks Call / WhatsApp click counts and time on page:</p>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
+            <span>• index.html</span>
             <span>• ahmedabad.html</span>
+            <span>• bangalore.html</span>
             <span>• bhimtal.html</span>
             <span>• bulandshahr.html</span>
+            <span>• chandigarh.html</span>
+            <span>• dehradun.html</span>
             <span>• dehradun-isbt.html</span>
+            <span>• delhi.html</span>
+            <span>• ghaziabad.html</span>
+            <span>• gurgaon.html</span>
             <span>• haldwani.html</span>
             <span>• harrawala-doiwala.html</span>
             <span>• herbertpur-premnagar.html</span>
+            <span>• himachal.html</span>
             <span>• hyderabad.html</span>
+            <span>• indore.html</span>
             <span>• jaipur.html</span>
             <span>• lucknow.html</span>
+            <span>• mumbai.html</span>
+            <span>• mussoorie.html</span>
             <span>• nainital.html</span>
             <span>• noida.html</span>
+            <span>• oldmanali.html</span>
             <span>• pune.html</span>
             <span>• rajpur-road-mussoorie-road.html</span>
-            <span>• selaqui-ghanta-ghar.html</span>
-          </div>
-        </div>
-
-        <div class="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-2">
-          <div class="font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
-            <i data-lucide="shield" class="w-4 h-4 text-amber-500"></i>
-            15 Protected Pages (Completely Untouched)
-          </div>
-          <p class="text-zinc-600 dark:text-zinc-400">These 15 original pages are strictly protected and left untouched:</p>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
-            <span>• rudrapur.html</span>
             <span>• ramnagar.html</span>
-            <span>• himachal.html</span>
-            <span>• oldmanali.html</span>
             <span>• rishikesh.html</span>
-            <span>• mussoorie.html</span>
-            <span>• index.html</span>
-            <span>• gurgaon.html</span>
-            <span>• indore.html</span>
-            <span>• ghaziabad.html</span>
-            <span>• chandigarh.html</span>
-            <span>• bangalore.html</span>
-            <span>• mumbai.html</span>
-            <span>• delhi.html</span>
-            <span>• dehradun.html</span>
+            <span>• rudrapur.html</span>
+            <span>• selaqui-ghanta-ghar.html</span>
           </div>
         </div>
       </div>
@@ -621,13 +745,12 @@
   <script>
     'use strict';
 
-    // 15 Protected pages that MUST NOT be edited
-    const UNTOUCHED_FILES = [
-      'rudrapur.html', 'ramnagar.html', 'himachal.html', 'oldmanali.html',
-      'rishikesh.html', 'mussoorie.html', 'index.html', 'gurgaon.html',
-      'indore.html', 'ghaziabad.html', 'chandigarh.html', 'bangalore.html',
-      'mumbai.html', 'delhi.html', 'dehradun.html'
-    ];
+    // All 30 pages are unlocked and dynamically managed by Admin Panel
+    const UNTOUCHED_FILES = [];
+    const STORAGE_KEY_CLICKS = 'tcg_clicks_data';
+    let clicksData = [];
+    let selectedClickIds = new Set();
+    let currentAdminTab = 'directory';
 
     const STORAGE_KEY_AUTH = 'tcg_admin_auth_v1';
     const STORAGE_KEY_PASS_HASH = 'tcg_admin_pass_hash_v1';
@@ -704,9 +827,16 @@
       initTheme();
       checkAuthStatus();
       loadData();
-      checkBackendSupport();
+      checkBackendSupport().then(() => loadClicksData(false));
       if (window.lucide) lucide.createIcons();
     });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY_CLICKS) {
+        loadClicksData(false);
+      }
+    });
+    window.addEventListener('tcg_click_recorded', () => loadClicksData(false));
 
     // -----------------------------------------------------------------
     // BACKEND API & DATA PERSISTENCE
@@ -1054,7 +1184,13 @@
         try {
           const parsed = JSON.parse(cached);
           if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+            if (parsed.manali && !parsed.oldmanali) {
+              parsed.oldmanali = Object.assign({}, parsed.manali, { id: 'oldmanali', filename: 'oldmanali.html' });
+              delete parsed.manali;
+            }
             allContacts = parsed;
+            renderRegionPills();
+            populateAnalyticsPageFilter();
             renderActiveView();
             return;
           }
@@ -1070,15 +1206,19 @@
           if (data && typeof data === 'object' && Object.keys(data).length > 0) {
             allContacts = data;
             localStorage.setItem(STORAGE_KEY_CONTACTS, JSON.stringify(allContacts));
+            renderRegionPills();
+            populateAnalyticsPageFilter();
             renderActiveView();
             return;
           }
         }
       } catch (e) { }
 
-      // 3. Fallback default contacts dataset (30 total: 15 active + 15 untouched)
+      // 3. Fallback default contacts dataset (All 30 pages dynamic)
       allContacts = getDefaultContacts();
       localStorage.setItem(STORAGE_KEY_CONTACTS, JSON.stringify(allContacts));
+      renderRegionPills();
+      populateAnalyticsPageFilter();
       renderActiveView();
     }
 
@@ -1158,14 +1298,16 @@
 
     function getFilteredPages() {
       const query = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const perPageClicks = getPerPageClickCounts();
       return Object.values(allContacts).filter(p => {
         const filename = (p.filename || '').toLowerCase();
         const isUntouched = UNTOUCHED_FILES.includes(filename);
 
-        // Region filter
+        // Region / click filter
         if (activeRegion === 'VARIABLE_ONLY' && isUntouched) return false;
         if (activeRegion === 'UNTOUCHED_ONLY' && !isUntouched) return false;
-        if (activeRegion !== 'ALL' && activeRegion !== 'VARIABLE_ONLY' && activeRegion !== 'UNTOUCHED_ONLY') {
+        if (activeRegion === 'WITH_CLICKS' && !(perPageClicks[filename] && perPageClicks[filename].total > 0)) return false;
+        if (activeRegion !== 'ALL' && activeRegion !== 'VARIABLE_ONLY' && activeRegion !== 'UNTOUCHED_ONLY' && activeRegion !== 'WITH_CLICKS') {
           if ((p.region || '') !== activeRegion) return false;
         }
 
@@ -1180,6 +1322,31 @@
 
         return true;
       });
+    }
+
+    function renderRegionPills() {
+      const cont = document.getElementById('region-pills-container');
+      if (!cont) return;
+      const pages = Object.values(allContacts);
+      const regionCounts = {};
+      pages.forEach(p => {
+        const r = p.region || 'Other Cities';
+        regionCounts[r] = (regionCounts[r] || 0) + 1;
+      });
+      const perPageClicks = getPerPageClickCounts();
+      const withClicksCount = pages.filter(p => (perPageClicks[(p.filename || '').toLowerCase()] || {}).total > 0).length;
+
+      let html = `<button onclick="filterRegion('ALL')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${activeRegion === 'ALL' ? 'bg-blue-600 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'}" data-region="ALL">All Pages (${pages.length})</button>`;
+      Object.keys(regionCounts).sort().forEach(r => {
+        const active = activeRegion === r;
+        html += `<button onclick="filterRegion('${r.replace(/'/g, "\\'")}')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${active ? 'bg-blue-600 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'}" data-region="${r}">${r} (${regionCounts[r]})</button>`;
+      });
+      html += `<button onclick="filterRegion('WITH_CLICKS')" class="region-pill px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${activeRegion === 'WITH_CLICKS' ? 'bg-blue-600 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/40'}" data-region="WITH_CLICKS">With Clicks (${withClicksCount})</button>`;
+      cont.innerHTML = html;
+      const statTotal = document.getElementById('stat-total');
+      const statActive = document.getElementById('stat-active');
+      if (statTotal) statTotal.textContent = pages.length;
+      if (statActive) statActive.textContent = pages.length;
     }
 
     function renderActiveView() {
@@ -1208,14 +1375,16 @@
 
     function renderCards(pages) {
       const container = document.getElementById('cards-container');
+      const clickStats = getPerPageClickCounts();
       container.innerHTML = pages.map(p => {
-        const isUntouched = UNTOUCHED_FILES.includes(p.filename.toLowerCase());
         const phone = p.phone || '000000000';
         const wa = p.whatsapp || ('91' + phone);
         const display = p.display_format || ('+91-' + phone);
+        const fname = (p.filename || '').toLowerCase();
+        const cstat = clickStats[fname] || { total: 0, call: 0, whatsapp: 0 };
 
         return `
-          <div class="bg-white dark:bg-zinc-900 border ${isUntouched ? 'border-zinc-200 dark:border-zinc-800 opacity-80' : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'} rounded-xl p-5 shadow-sm transition-all flex flex-col justify-between">
+          <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 rounded-xl p-5 shadow-sm transition-all flex flex-col justify-between">
             <div>
               <div class="flex items-start justify-between gap-2 mb-3">
                 <div>
@@ -1226,13 +1395,10 @@
                     <span class="text-xs text-zinc-500 font-medium">${p.city}</span>
                   </div>
                 </div>
-                ${isUntouched 
-                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 shrink-0"><i data-lucide="lock" class="w-3 h-3"></i> Untouched</span>`
-                  : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 shrink-0"><i data-lucide="check" class="w-3 h-3"></i> Active</span>`
-                }
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 shrink-0"><i data-lucide="check" class="w-3 h-3"></i> Active</span>
               </div>
 
-              <!-- Contact Numbers -->
+              <!-- Contact Numbers & Click Count -->
               <div class="space-y-2 my-4 p-3 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800/80 text-xs">
                 <div class="flex items-center justify-between">
                   <span class="text-zinc-500 flex items-center gap-1.5"><i data-lucide="phone" class="w-3.5 h-3.5 text-blue-500"></i> Call:</span>
@@ -1242,18 +1408,21 @@
                   <span class="text-zinc-500 flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-500"></i> WhatsApp:</span>
                   <a href="https://wa.me/${wa}" target="_blank" class="font-mono font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">+${wa}</a>
                 </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-zinc-200/70 dark:border-zinc-800">
+                  <span class="text-zinc-500 flex items-center gap-1.5"><i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-violet-500"></i> Clicks:</span>
+                  <button type="button" onclick="viewPageAnalytics('${p.filename}')" class="font-mono font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer" title="View click history for ${p.filename}">
+                    ${cstat.call} Call • ${cstat.whatsapp} WA (${cstat.total})
+                  </button>
+                </div>
               </div>
             </div>
 
             <!-- Card Actions -->
             <div class="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between">
               <span class="text-[11px] text-zinc-400">${p.region || 'Standard'}</span>
-              ${isUntouched
-                ? `<span class="text-xs text-zinc-400 italic">Protected</span>`
-                : `<button onclick="openEditModal('${p.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-xs font-semibold cursor-pointer transition-colors">
-                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit Number
-                   </button>`
-              }
+              <button onclick="openEditModal('${p.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-xs font-semibold cursor-pointer transition-colors">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit Number
+              </button>
             </div>
           </div>
         `;
@@ -1262,11 +1431,13 @@
 
     function renderTable(pages) {
       const tbody = document.getElementById('table-body');
+      const clickStats = getPerPageClickCounts();
       tbody.innerHTML = pages.map(p => {
-        const isUntouched = UNTOUCHED_FILES.includes(p.filename.toLowerCase());
         const phone = p.phone || '000000000';
         const wa = p.whatsapp || ('91' + phone);
         const display = p.display_format || ('+91-' + phone);
+        const fname = (p.filename || '').toLowerCase();
+        const cstat = clickStats[fname] || { total: 0, call: 0, whatsapp: 0 };
 
         return `
           <tr class="hover:bg-zinc-50/50 dark:hover:bg-zinc-950/50 transition-colors">
@@ -1276,18 +1447,17 @@
             </td>
             <td class="px-4 py-3 font-mono text-xs text-zinc-500">${p.filename}</td>
             <td class="px-4 py-3">
-              ${isUntouched
-                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">Untouched</span>`
-                : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50">Active</span>`
-              }
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50">Active</span>
             </td>
             <td class="px-4 py-3 font-mono text-xs text-zinc-900 dark:text-zinc-100">${display}</td>
             <td class="px-4 py-3 font-mono text-xs text-emerald-600 dark:text-emerald-400">+${wa}</td>
+            <td class="px-4 py-3 font-mono text-xs">
+              <button type="button" onclick="viewPageAnalytics('${p.filename}')" class="px-2 py-0.5 rounded bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:underline cursor-pointer">
+                ${cstat.call}C / ${cstat.whatsapp}W (${cstat.total})
+              </button>
+            </td>
             <td class="px-4 py-3 text-right">
-              ${isUntouched
-                ? `<span class="text-xs text-zinc-400 italic">Protected</span>`
-                : `<button onclick="openEditModal('${p.id}')" class="px-3 py-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-xs font-semibold cursor-pointer">Edit</button>`
-              }
+              <button onclick="openEditModal('${p.id}')" class="px-3 py-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-xs font-semibold cursor-pointer">Edit</button>
             </td>
           </tr>
         `;
@@ -1393,10 +1563,6 @@
       let updatedCount = 0;
       Object.keys(allContacts).forEach(id => {
         const p = allContacts[id];
-        // Strictly protect untouched pages
-        if (UNTOUCHED_FILES.includes(p.filename.toLowerCase())) {
-          return;
-        }
         p.phone = phone;
         p.whatsapp = wa;
         p.display_format = '+91-' + phone;
@@ -1408,7 +1574,292 @@
       await syncDataToServer();
       closeBulkModal();
       renderActiveView();
-      showToast(`Bulk updated ${updatedCount} active variable pages!`, 'success');
+      showToast(`Bulk updated all ${updatedCount} directory pages!`, 'success');
+    }
+
+    // -----------------------------------------------------------------
+    // CLICK ANALYTICS & COUNTING ENGINE
+    // -----------------------------------------------------------------
+    function switchAdminTab(tab) {
+      currentAdminTab = tab;
+      const dirView = document.getElementById('directory-view');
+      const anaView = document.getElementById('analytics-view');
+      const dirBtn = document.getElementById('tab-btn-directory');
+      const anaBtn = document.getElementById('tab-btn-analytics');
+
+      if (tab === 'analytics') {
+        dirView.classList.add('hidden');
+        anaView.classList.remove('hidden');
+        dirBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer';
+        anaBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-xs transition-colors cursor-pointer';
+        renderClicksAnalytics();
+      } else {
+        anaView.classList.add('hidden');
+        dirView.classList.remove('hidden');
+        anaBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer';
+        dirBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-xs transition-colors cursor-pointer';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function viewPageAnalytics(filename) {
+      const sel = document.getElementById('clicks-filter-page');
+      if (sel) sel.value = filename;
+      switchAdminTab('analytics');
+    }
+
+    async function loadClicksData(showNotify = false) {
+      let localList = [];
+      try {
+        localList = JSON.parse(localStorage.getItem(STORAGE_KEY_CLICKS) || '[]');
+        if (!Array.isArray(localList)) localList = [];
+      } catch (e) { localList = []; }
+
+      let serverList = [];
+      try {
+        if (backendSupportsPhp) {
+          const r = await fetch(getAdminAssetUrl('api.php?action=get_clicks&_=' + Date.now()), { cache: 'no-store' });
+          if (r.ok) {
+            const parsed = await r.json();
+            if (Array.isArray(parsed)) serverList = parsed;
+          }
+        } else if (window.location.protocol !== 'file:') {
+          const r = await fetch('/api/clicks?_=' + Date.now(), { cache: 'no-store' });
+          if (r.ok && (r.headers.get('content-type') || '').includes('application/json')) {
+            const parsed = await r.json();
+            if (Array.isArray(parsed)) serverList = parsed;
+          }
+        }
+      } catch (e) { }
+
+      const mergedMap = new Map();
+      [...serverList, ...localList].forEach(c => {
+        if (c && c.id && !mergedMap.has(c.id)) {
+          mergedMap.set(c.id, c);
+        }
+      });
+
+      clicksData = Array.from(mergedMap.values()).sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+      updateClickBadges();
+      renderRegionPills();
+      renderActiveView();
+      if (currentAdminTab === 'analytics') renderClicksAnalytics();
+      if (showNotify) showToast(`Synced ${clicksData.length} click records`, 'info');
+    }
+
+    function getPerPageClickCounts() {
+      const map = {};
+      clicksData.forEach(c => {
+        const page = String(c.page || 'index.html').toLowerCase();
+        if (!map[page]) map[page] = { total: 0, call: 0, whatsapp: 0 };
+        map[page].total++;
+        if (c.type === 'whatsapp') map[page].whatsapp++;
+        else map[page].call++;
+      });
+      return map;
+    }
+
+    function updateClickBadges() {
+      const total = clicksData.length;
+      const callCount = clicksData.filter(c => c.type !== 'whatsapp').length;
+      const waCount = clicksData.filter(c => c.type === 'whatsapp').length;
+      const badge = document.getElementById('nav-clicks-badge');
+      const statTotal = document.getElementById('stat-total-clicks');
+      const statSplit = document.getElementById('stat-clicks-split');
+      if (badge) badge.textContent = total;
+      if (statTotal) statTotal.textContent = total;
+      if (statSplit) statSplit.textContent = `${callCount} Call • ${waCount} WA`;
+    }
+
+    function populateAnalyticsPageFilter() {
+      const sel = document.getElementById('clicks-filter-page');
+      if (!sel) return;
+      const prev = sel.value || 'ALL';
+      const files = Object.values(allContacts).map(p => p.filename).sort();
+      sel.innerHTML = `<option value="ALL">All Pages (${files.length})</option>` +
+        files.map(f => `<option value="${f}">${f}</option>`).join('');
+      if (files.includes(prev) || prev === 'ALL') sel.value = prev;
+    }
+
+    function renderClicksAnalytics() {
+      const pageFilter = (document.getElementById('clicks-filter-page') || {}).value || 'ALL';
+      const typeFilter = (document.getElementById('clicks-filter-type') || {}).value || 'ALL';
+
+      const filtered = clicksData.filter(c => {
+        if (pageFilter !== 'ALL' && String(c.page || '').toLowerCase() !== pageFilter.toLowerCase()) return false;
+        if (typeFilter !== 'ALL' && c.type !== typeFilter) return false;
+        return true;
+      });
+
+      const callCount = filtered.filter(c => c.type !== 'whatsapp').length;
+      const waCount = filtered.filter(c => c.type === 'whatsapp').length;
+      const avgDur = filtered.length > 0
+        ? Math.round(filtered.reduce((s, c) => s + Number(c.durationSeconds || 0), 0) / filtered.length)
+        : 0;
+
+      document.getElementById('analytics-total-clicks').textContent = filtered.length;
+      document.getElementById('analytics-call-clicks').textContent = callCount;
+      document.getElementById('analytics-wa-clicks').textContent = waCount;
+      document.getElementById('analytics-avg-duration').textContent = avgDur >= 60 ? `${Math.floor(avgDur / 60)}m ${avgDur % 60}s` : `${avgDur}s`;
+
+      // Breakdown per page
+      const perPage = getPerPageClickCounts();
+      const sortedPages = Object.entries(perPage).sort((a, b) => b[1].total - a[1].total);
+      document.getElementById('analytics-active-pages-count').textContent = `${sortedPages.length} pages with clicks`;
+      const breakdownEl = document.getElementById('analytics-page-breakdown');
+      if (sortedPages.length === 0) {
+        breakdownEl.innerHTML = '<div class="text-zinc-500 dark:text-zinc-400 col-span-full py-2">No clicks recorded yet. Click any Call or WhatsApp button on any page to record activity.</div>';
+      } else {
+        breakdownEl.innerHTML = sortedPages.map(([pg, counts]) => `
+          <div onclick="document.getElementById('clicks-filter-page').value='${pg}'; renderClicksAnalytics();"
+            class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 hover:border-blue-500/40 cursor-pointer">
+            <span class="font-mono font-medium text-zinc-800 dark:text-zinc-200 truncate mr-2">${pg}</span>
+            <span class="shrink-0 font-mono text-[11px] font-semibold text-violet-600 dark:text-violet-400">${counts.call}C / ${counts.whatsapp}W</span>
+          </div>
+        `).join('');
+      }
+
+      const tbody = document.getElementById('clicks-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-zinc-500">No clicks match the current filter.</td></tr>';
+      } else {
+        tbody.innerHTML = filtered.map(c => {
+          const isWa = c.type === 'whatsapp';
+          const checked = selectedClickIds.has(c.id) ? 'checked' : '';
+          return `
+            <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-950/70">
+              <td class="px-3 py-2.5"><input type="checkbox" ${checked} onchange="toggleClickSelection('${c.id}', this.checked)" class="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer"></td>
+              <td class="px-3 py-2.5">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isWa ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400' : 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400'}">
+                  ${isWa ? 'WhatsApp' : 'Call'}
+                </span>
+              </td>
+              <td class="px-3 py-2.5 font-mono">${escapeHtml(c.page || 'index.html')}</td>
+              <td class="px-3 py-2.5 max-w-[180px] truncate" title="${escapeHtml(c.label || '')}">${escapeHtml(c.label || '-')}</td>
+              <td class="px-3 py-2.5 font-mono">${escapeHtml(c.phone || '-')}</td>
+              <td class="px-3 py-2.5 font-mono">${escapeHtml(c.durationFormatted || ((c.durationSeconds || 0) + 's'))}</td>
+              <td class="px-3 py-2.5">${escapeHtml(c.device || 'Desktop')}</td>
+              <td class="px-3 py-2.5 whitespace-nowrap">${escapeHtml(c.localTime || c.timestamp || '-')}</td>
+              <td class="px-3 py-2.5 text-right">
+                <button onclick="deleteSingleClick('${c.id}')" class="px-2 py-1 rounded text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer" title="Delete Entry">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+      updateSelectionUI();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function toggleClickSelection(id, isChecked) {
+      if (isChecked) selectedClickIds.add(id);
+      else selectedClickIds.delete(id);
+      updateSelectionUI();
+    }
+
+    function toggleSelectAllClicks(checked) {
+      const pageFilter = (document.getElementById('clicks-filter-page') || {}).value || 'ALL';
+      const typeFilter = (document.getElementById('clicks-filter-type') || {}).value || 'ALL';
+      const visible = clicksData.filter(c =>
+        (pageFilter === 'ALL' || String(c.page || '').toLowerCase() === pageFilter.toLowerCase()) &&
+        (typeFilter === 'ALL' || c.type === typeFilter)
+      );
+      visible.forEach(c => { if (checked) selectedClickIds.add(c.id); else selectedClickIds.delete(c.id); });
+      renderClicksAnalytics();
+    }
+
+    function updateSelectionUI() {
+      const btn = document.getElementById('clear-selected-clicks-btn');
+      const cnt = document.getElementById('selected-clicks-count');
+      if (!btn || !cnt) return;
+      cnt.textContent = selectedClickIds.size;
+      if (selectedClickIds.size > 0) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    }
+
+    async function deleteSingleClick(id) {
+      clicksData = clicksData.filter(c => c.id !== id);
+      selectedClickIds.delete(id);
+      persistLocalClicks();
+      await syncDeleteClicks({ mode: 'single', id });
+      updateClickBadges();
+      renderActiveView();
+      renderClicksAnalytics();
+      showToast('Click record removed', 'info');
+    }
+
+    async function clearSelectedClicks() {
+      if (selectedClickIds.size === 0) return;
+      const ids = Array.from(selectedClickIds);
+      clicksData = clicksData.filter(c => !selectedClickIds.has(c.id));
+      selectedClickIds.clear();
+      persistLocalClicks();
+      await syncDeleteClicks({ mode: 'selected', ids });
+      updateClickBadges();
+      renderActiveView();
+      renderClicksAnalytics();
+      showToast(`Deleted ${ids.length} selected click record(s)`, 'success');
+    }
+
+    async function clearAllClicks() {
+      if (!confirm('Clear all click analytics history?')) return;
+      clicksData = [];
+      selectedClickIds.clear();
+      persistLocalClicks();
+      await syncDeleteClicks({ mode: 'all' });
+      updateClickBadges();
+      renderRegionPills();
+      renderActiveView();
+      renderClicksAnalytics();
+      showToast('All click history cleared', 'success');
+    }
+
+    function persistLocalClicks() {
+      try { localStorage.setItem(STORAGE_KEY_CLICKS, JSON.stringify(clicksData)); } catch (e) { }
+    }
+
+    async function syncDeleteClicks(payload) {
+      try {
+        if (backendSupportsPhp) {
+          await fetch(getAdminAssetUrl('api.php'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.assign({ action: 'clear_clicks' }, payload))
+          });
+        } else if (window.location.protocol !== 'file:') {
+          await fetch('/api/clicks', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+      } catch (e) { }
+    }
+
+    function exportClicksCSV() {
+      if (clicksData.length === 0) {
+        showToast('No click records to export', 'error');
+        return;
+      }
+      const headers = ['ID', 'Type', 'Page', 'Button Label', 'Phone', 'DurationSeconds', 'Duration', 'Device', 'LocalTime', 'Timestamp'];
+      const rows = clicksData.map(c => [
+        c.id, c.type, c.page, c.label, c.phone, c.durationSeconds, c.durationFormatted, c.device, c.localTime, c.timestamp
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `topcute-clicks-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported click analytics CSV', 'success');
     }
 
     function openAnalysisModal() {
@@ -1463,41 +1914,39 @@
     }
 
     // -----------------------------------------------------------------
-    // DEFAULT DATASET (30 Pages: 15 Active Variable + 15 Untouched)
+    // DEFAULT DATASET (All 30 Pages Active & Dynamic)
     // -----------------------------------------------------------------
     function getDefaultContacts() {
       return {
-        "ahmedabad": { "id": "ahmedabad", "filename": "ahmedabad.html", "name": "Ahmedabad Escorts", "city": "Ahmedabad", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "bhimtal": { "id": "bhimtal", "filename": "bhimtal.html", "name": "Bhimtal Escorts", "city": "Bhimtal", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "ahmedabad": { "id": "ahmedabad", "filename": "ahmedabad.html", "name": "Ahmedabad Escorts", "city": "Ahmedabad", "region": "West & South", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "bhimtal": { "id": "bhimtal", "filename": "bhimtal.html", "name": "Bhimtal Escorts", "city": "Bhimtal", "region": "Uttarakhand", "phone": "7505356431", "whatsapp": "917505356431", "display_format": "+91-7505356431" },
         "bulandshahr": { "id": "bulandshahr", "filename": "bulandshahr.html", "name": "Bulandshahr Escorts", "city": "Bulandshahr", "region": "Delhi NCR & UP", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
         "dehradun-isbt": { "id": "dehradun-isbt", "filename": "dehradun-isbt.html", "name": "Dehradun ISBT", "city": "Dehradun ISBT", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "haldwani": { "id": "haldwani", "filename": "haldwani.html", "name": "Haldwani Escorts", "city": "Haldwani", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "haldwani": { "id": "haldwani", "filename": "haldwani.html", "name": "Haldwani Escorts", "city": "Haldwani", "region": "Uttarakhand", "phone": "7505356431", "whatsapp": "917505356431", "display_format": "+91-7505356431" },
         "harrawala-doiwala": { "id": "harrawala-doiwala", "filename": "harrawala-doiwala.html", "name": "Harrawala & Doiwala", "city": "Harrawala", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
         "herbertpur-premnagar": { "id": "herbertpur-premnagar", "filename": "herbertpur-premnagar.html", "name": "Herbertpur & Premnagar", "city": "Premnagar", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "hyderabad": { "id": "hyderabad", "filename": "hyderabad.html", "name": "Hyderabad Escorts", "city": "Hyderabad", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "jaipur": { "id": "jaipur", "filename": "jaipur.html", "name": "Jaipur Escorts", "city": "Jaipur", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "lucknow": { "id": "lucknow", "filename": "lucknow.html", "name": "Lucknow Escorts", "city": "Lucknow", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "nainital": { "id": "nainital", "filename": "nainital.html", "name": "Nainital Escorts", "city": "Nainital", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "hyderabad": { "id": "hyderabad", "filename": "hyderabad.html", "name": "Hyderabad Escorts", "city": "Hyderabad", "region": "West & South", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "jaipur": { "id": "jaipur", "filename": "jaipur.html", "name": "Jaipur Escorts", "city": "Jaipur", "region": "North India", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "lucknow": { "id": "lucknow", "filename": "lucknow.html", "name": "Lucknow Escorts", "city": "Lucknow", "region": "Delhi NCR & UP", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "nainital": { "id": "nainital", "filename": "nainital.html", "name": "Nainital Escorts", "city": "Nainital", "region": "Uttarakhand", "phone": "7505356431", "whatsapp": "917505356431", "display_format": "+91-7505356431" },
         "noida": { "id": "noida", "filename": "noida.html", "name": "Noida Escorts", "city": "Noida", "region": "Delhi NCR & UP", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "pune": { "id": "pune", "filename": "pune.html", "name": "Pune Escorts", "city": "Pune", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "pune": { "id": "pune", "filename": "pune.html", "name": "Pune Escorts", "city": "Pune", "region": "West & South", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
         "rajpur-road-mussoorie-road": { "id": "rajpur-road-mussoorie-road", "filename": "rajpur-road-mussoorie-road.html", "name": "Rajpur Road & Mussoorie Rd", "city": "Rajpur Road", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
         "selaqui-ghanta-ghar": { "id": "selaqui-ghanta-ghar", "filename": "selaqui-ghanta-ghar.html", "name": "Selaqui & Ghanta Ghar", "city": "Selaqui", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        
-        // 15 Untouched Protected Pages
-        "rudrapur": { "id": "rudrapur", "filename": "rudrapur.html", "name": "Rudrapur Escorts", "city": "Rudrapur", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "ramnagar": { "id": "ramnagar", "filename": "ramnagar.html", "name": "Ramnagar Escorts", "city": "Ramnagar", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "himachal": { "id": "himachal", "filename": "himachal.html", "name": "Himachal Escorts", "city": "Himachal", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "manali": { "id": "manali", "filename": "oldmanali.html", "name": "Manali Escorts", "city": "Manali", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "rudrapur": { "id": "rudrapur", "filename": "rudrapur.html", "name": "Rudrapur Escorts", "city": "Rudrapur", "region": "Uttarakhand", "phone": "7505356431", "whatsapp": "917505356431", "display_format": "+91-7505356431" },
+        "ramnagar": { "id": "ramnagar", "filename": "ramnagar.html", "name": "Ramnagar Escorts", "city": "Ramnagar", "region": "Uttarakhand", "phone": "7505356431", "whatsapp": "917505356431", "display_format": "+91-7505356431" },
+        "himachal": { "id": "himachal", "filename": "himachal.html", "name": "Himachal Escorts", "city": "Himachal", "region": "North India", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "oldmanali": { "id": "oldmanali", "filename": "oldmanali.html", "name": "Manali Hill Station Escorts", "city": "Manali", "region": "North India", "phone": "9217782055", "whatsapp": "919217782055", "display_format": "+91-9217782055" },
         "rishikesh": { "id": "rishikesh", "filename": "rishikesh.html", "name": "Rishikesh Escorts", "city": "Rishikesh", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
         "mussoorie": { "id": "mussoorie", "filename": "mussoorie.html", "name": "Mussoorie Escorts", "city": "Mussoorie", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "index": { "id": "index", "filename": "index.html", "name": "Main Home Lobby", "city": "All India", "region": "Metros & Capital", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "index": { "id": "index", "filename": "index.html", "name": "Main Home Lobby", "city": "All India", "region": "North India", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
         "gurgaon": { "id": "gurgaon", "filename": "gurgaon.html", "name": "Gurgaon Escorts", "city": "Gurgaon", "region": "Delhi NCR & UP", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "indore": { "id": "indore", "filename": "indore.html", "name": "Indore Escorts", "city": "Indore", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "indore": { "id": "indore", "filename": "indore.html", "name": "Indore Escorts", "city": "Indore", "region": "West & South", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
         "ghaziabad": { "id": "ghaziabad", "filename": "ghaziabad.html", "name": "Ghaziabad Escorts", "city": "Ghaziabad", "region": "Delhi NCR & UP", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "chandigarh": { "id": "chandigarh", "filename": "chandigarh.html", "name": "Chandigarh Escorts", "city": "Chandigarh", "region": "Other Cities", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "bangalore": { "id": "bangalore", "filename": "bangalore.html", "name": "Bangalore Escorts", "city": "Bangalore", "region": "Metros & Capital", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "mumbai": { "id": "mumbai", "filename": "mumbai.html", "name": "Mumbai Escorts", "city": "Mumbai", "region": "Metros & Capital", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
-        "delhi": { "id": "delhi", "filename": "delhi.html", "name": "Delhi Escorts", "city": "Delhi", "region": "Metros & Capital", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "chandigarh": { "id": "chandigarh", "filename": "chandigarh.html", "name": "Chandigarh Escorts", "city": "Chandigarh", "region": "North India", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "bangalore": { "id": "bangalore", "filename": "bangalore.html", "name": "Bangalore Escorts", "city": "Bangalore", "region": "West & South", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "mumbai": { "id": "mumbai", "filename": "mumbai.html", "name": "Mumbai Escorts", "city": "Mumbai", "region": "West & South", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
+        "delhi": { "id": "delhi", "filename": "delhi.html", "name": "Delhi Escorts", "city": "Delhi", "region": "Delhi NCR & UP", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" },
         "dehradun": { "id": "dehradun", "filename": "dehradun.html", "name": "Dehradun Escorts", "city": "Dehradun", "region": "Uttarakhand", "phone": "000000000", "whatsapp": "91000000000", "display_format": "+91-000000000" }
       };
     }

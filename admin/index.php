@@ -18,26 +18,23 @@ define('ROOT_DIR', dirname(__DIR__));
 define('DATA_DIR', ADMIN_DIR . DIRECTORY_SEPARATOR . 'data');
 define('CONTACTS_FILE', DATA_DIR . DIRECTORY_SEPARATOR . 'contacts.json');
 define('CONFIG_FILE', DATA_DIR . DIRECTORY_SEPARATOR . 'config.json');
+define('CLICKS_FILE', DATA_DIR . DIRECTORY_SEPARATOR . 'clicks.json');
 define('CONFIG_JS_FILE', ROOT_DIR . DIRECTORY_SEPARATOR . 'contacts-config.js');
 
-// 15 Protected pages that MUST NOT be touched
-define('UNTOUCHED_PAGES', [
-    'rudrapur.html',
-    'ramnagar.html',
-    'himachal.html',
-    'oldmanali.html',
-    'rishikesh.html',
-    'mussoorie.html',
-    'index.html',
-    'gurgaon.html',
-    'indore.html',
-    'ghaziabad.html',
-    'chandigarh.html',
-    'bangalore.html',
-    'mumbai.html',
-    'delhi.html',
-    'dehradun.html'
-]);
+// All 30 directory pages are dynamically managed by Admin Panel
+define('UNTOUCHED_PAGES', []);
+
+function get_clicks_data() {
+    if (file_exists(CLICKS_FILE)) {
+        $data = json_decode(@file_get_contents(CLICKS_FILE), true);
+        if (is_array($data)) return $data;
+    }
+    return [];
+}
+
+function save_clicks_data($clicks) {
+    return @file_put_contents(CLICKS_FILE, json_encode(array_values($clicks), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX) !== false;
+}
 
 function sync_master_variables($contacts) {
     $config_export = [];
@@ -480,6 +477,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $message_type = "success";
         }
 
+        // Action: Clear Clicks
+        if ($action === 'clear_clicks') {
+            $mode = $_POST['clear_mode'] ?? 'all';
+            $click_id = trim($_POST['click_id'] ?? '');
+            if ($mode === 'single' && $click_id !== '') {
+                $cur_clicks = get_clicks_data();
+                $cur_clicks = array_values(array_filter($cur_clicks, function ($c) use ($click_id) {
+                    return (($c['id'] ?? '') !== $click_id);
+                }));
+                save_clicks_data($cur_clicks);
+                $message = "Click log entry deleted.";
+            } else {
+                save_clicks_data([]);
+                $message = "All click analytics history cleared.";
+            }
+            $message_type = "success";
+        }
+
         // Action: Change Admin Password
         if ($action === 'change_password') {
             $current_pass = trim($_POST['current_password'] ?? '');
@@ -538,6 +553,27 @@ foreach ($contacts as $p) {
     }
 }
 $distinct_numbers_count = count($unique_phones);
+
+// Load clicks analytics
+$clicks_data = get_clicks_data();
+$total_clicks = count($clicks_data);
+$call_clicks = 0;
+$wa_clicks = 0;
+$per_page_clicks = [];
+foreach ($clicks_data as $clk) {
+    $pg = strtolower($clk['page'] ?? 'index.html');
+    if (!isset($per_page_clicks[$pg])) {
+        $per_page_clicks[$pg] = ['total' => 0, 'call' => 0, 'wa' => 0];
+    }
+    $per_page_clicks[$pg]['total']++;
+    if (($clk['type'] ?? '') === 'whatsapp') {
+        $wa_clicks++;
+        $per_page_clicks[$pg]['wa']++;
+    } else {
+        $call_clicks++;
+        $per_page_clicks[$pg]['call']++;
+    }
+}
 
 // Extract available regions for filter tabs
 $regions = [];
@@ -778,27 +814,27 @@ ksort($regions);
 
       <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Variable Active</span>
+          <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Dynamic Active Pages</span>
           <div class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
             <i data-lucide="check-circle" class="w-4 h-4"></i>
           </div>
         </div>
         <div class="mt-2 flex items-baseline gap-2">
-          <span class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">15</span>
-          <span class="text-xs text-emerald-600 dark:text-emerald-400/80">Dynamic Master Sync</span>
+          <span class="text-2xl font-bold text-emerald-600 dark:text-emerald-400"><?= $total_pages ?></span>
+          <span class="text-xs text-emerald-600 dark:text-emerald-400/80">All Pages Synced</span>
         </div>
       </div>
 
       <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Untouched Pages</span>
-          <div class="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
-            <i data-lucide="shield" class="w-4 h-4"></i>
+          <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Tracked Button Clicks</span>
+          <div class="p-1.5 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400">
+            <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
           </div>
         </div>
         <div class="mt-2 flex items-baseline gap-2">
-          <span class="text-2xl font-bold text-amber-600 dark:text-amber-400">15</span>
-          <span class="text-xs text-amber-600 dark:text-amber-400/80">Strictly Preserved</span>
+          <span class="text-2xl font-bold text-violet-600 dark:text-violet-400"><?= $total_clicks ?></span>
+          <span class="text-xs text-zinc-500"><?= $call_clicks ?> Call • <?= $wa_clicks ?> WA</span>
         </div>
       </div>
 
@@ -894,6 +930,11 @@ ksort($regions);
                 <span class="text-zinc-500 flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-500"></i> WhatsApp:</span>
                 <a href="https://wa.me/<?= htmlspecialchars($wa) ?>" target="_blank" class="font-mono font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">+<?= htmlspecialchars($wa) ?></a>
               </div>
+              <?php $pg_clk = $per_page_clicks[strtolower($p['filename'])] ?? ['total' => 0, 'call' => 0, 'wa' => 0]; ?>
+              <div class="flex items-center justify-between pt-1.5 border-t border-zinc-200/70 dark:border-zinc-800">
+                <span class="text-zinc-500 flex items-center gap-1.5"><i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-violet-500"></i> Clicks:</span>
+                <span class="font-mono font-semibold text-violet-600 dark:text-violet-400"><?= $pg_clk['call'] ?> Call • <?= $pg_clk['wa'] ?> WA (<?= $pg_clk['total'] ?>)</span>
+              </div>
             </div>
           </div>
 
@@ -922,6 +963,7 @@ ksort($regions);
               <th class="px-4 py-3">Status</th>
               <th class="px-4 py-3">Calling Number</th>
               <th class="px-4 py-3">WhatsApp</th>
+              <th class="px-4 py-3">Clicks</th>
               <th class="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
@@ -952,6 +994,8 @@ ksort($regions);
                 </td>
                 <td class="px-4 py-3 font-mono text-xs text-zinc-900 dark:text-zinc-100"><?= htmlspecialchars($display) ?></td>
                 <td class="px-4 py-3 font-mono text-xs text-emerald-600 dark:text-emerald-400">+<?= htmlspecialchars($wa) ?></td>
+                <?php $pg_clk = $per_page_clicks[strtolower($p['filename'])] ?? ['total' => 0, 'call' => 0, 'wa' => 0]; ?>
+                <td class="px-4 py-3 font-mono text-xs text-violet-600 dark:text-violet-400"><?= $pg_clk['call'] ?>C / <?= $pg_clk['wa'] ?>W (<?= $pg_clk['total'] ?>)</td>
                 <td class="px-4 py-3 text-right">
                   <?php if ($is_untouched): ?>
                     <span class="text-xs text-zinc-400 italic">Protected</span>
@@ -965,10 +1009,72 @@ ksort($regions);
         </table>
       </div>
     </div>
+    <!-- Click Analytics Section -->
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-sm">
+      <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-violet-500"></i>
+            Click Analytics Log (<?= $total_clicks ?> Total)
+          </h3>
+          <p class="text-[11px] text-zinc-500 mt-0.5">Call Button: <?= $call_clicks ?> • WhatsApp Button: <?= $wa_clicks ?></p>
+        </div>
+        <form method="POST" action="index.php" onsubmit="return confirm('Clear all recorded click history?');">
+          <input type="hidden" name="action" value="clear_clicks">
+          <input type="hidden" name="clear_mode" value="all">
+          <button type="submit" class="px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-xs font-semibold cursor-pointer">
+            Clear All Clicks
+          </button>
+        </form>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-zinc-50 dark:bg-zinc-950 text-zinc-500 dark:text-zinc-400 uppercase text-[11px] font-semibold border-b border-zinc-200 dark:border-zinc-800">
+            <tr>
+              <th class="px-4 py-2.5">Type</th>
+              <th class="px-4 py-2.5">Page</th>
+              <th class="px-4 py-2.5">Button</th>
+              <th class="px-4 py-2.5">Target Phone</th>
+              <th class="px-4 py-2.5">Stay Duration</th>
+              <th class="px-4 py-2.5">Device</th>
+              <th class="px-4 py-2.5">Time (IST)</th>
+              <th class="px-4 py-2.5 text-right">Remove</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
+            <?php if (empty($clicks_data)): ?>
+              <tr><td colspan="8" class="px-4 py-6 text-center text-zinc-500">No clicks recorded yet.</td></tr>
+            <?php else: foreach (array_slice($clicks_data, 0, 100) as $clk): $is_wa = (($clk['type'] ?? '') === 'whatsapp'); ?>
+              <tr class="hover:bg-zinc-50/50 dark:hover:bg-zinc-950/50">
+                <td class="px-4 py-2.5">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase <?= $is_wa ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400' : 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400' ?>">
+                    <?= $is_wa ? 'WhatsApp' : 'Call' ?>
+                  </span>
+                </td>
+                <td class="px-4 py-2.5 font-mono"><?= htmlspecialchars($clk['page'] ?? 'index.html') ?></td>
+                <td class="px-4 py-2.5"><?= htmlspecialchars($clk['label'] ?? '-') ?></td>
+                <td class="px-4 py-2.5 font-mono"><?= htmlspecialchars($clk['phone'] ?? '-') ?></td>
+                <td class="px-4 py-2.5 font-mono"><?= htmlspecialchars($clk['durationFormatted'] ?? '0s') ?></td>
+                <td class="px-4 py-2.5"><?= htmlspecialchars($clk['device'] ?? 'Desktop') ?></td>
+                <td class="px-4 py-2.5 whitespace-nowrap"><?= htmlspecialchars($clk['localTime'] ?? ($clk['timestamp'] ?? '-')) ?></td>
+                <td class="px-4 py-2.5 text-right">
+                  <form method="POST" action="index.php" class="inline">
+                    <input type="hidden" name="action" value="clear_clicks">
+                    <input type="hidden" name="clear_mode" value="single">
+                    <input type="hidden" name="click_id" value="<?= htmlspecialchars($clk['id'] ?? '') ?>">
+                    <button type="submit" class="text-red-600 dark:text-red-400 hover:underline cursor-pointer">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            <?php endforeach; endif; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </main>
 
   <footer class="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
-    Top Cute Girls Admin Panel • Zero Database Pure PHP File Sync • 15 Active / 15 Untouched Protected
+    Top Cute Girls Admin Panel • Zero Database Pure PHP File Sync • All <?= $total_pages ?> Pages Active &amp; Click Analytics Enabled
   </footer>
 
   <!-- EDIT MODAL -->
@@ -1036,9 +1142,9 @@ ksort($regions);
         </button>
       </div>
 
-      <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-        <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 text-amber-600 mt-0.5"></i>
-        <span><strong>Safety Guard:</strong> The 15 protected pages (Rudrapur, Ramnagar, Manali, etc.) are strictly protected and will remain 100% untouched.</span>
+      <div class="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 text-xs text-blue-800 dark:text-blue-300 flex items-start gap-2">
+        <i data-lucide="info" class="w-4 h-4 shrink-0 text-blue-600 mt-0.5"></i>
+        <span><strong>Full Sync:</strong> Applies simultaneously to all <?= $total_pages ?> public pages including index, metros, Rudrapur, Ramnagar, Old Manali, Rishikesh, and Mussoorie.</span>
       </div>
 
       <form method="POST" action="index.php" class="space-y-4">
@@ -1067,7 +1173,7 @@ ksort($regions);
 
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeBulkModal()" class="px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Apply to All 15 Active Pages</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Apply to All <?= $total_pages ?> Active Pages</button>
         </div>
       </form>
     </div>
@@ -1090,17 +1196,9 @@ ksort($regions);
         <div class="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-2">
           <div class="font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
             <i data-lucide="check-circle" class="w-4 h-4 text-emerald-500"></i>
-            15 Active Variable Pages (Dynamic Master Variable)
+            All <?= $total_pages ?> Directory Pages Active (Dynamic Contact + Floating Buttons + Click Analytics)
           </div>
-          <p class="text-zinc-600 dark:text-zinc-400">These pages fetch contact numbers dynamically from the master variable defined by this admin panel.</p>
-        </div>
-
-        <div class="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-2">
-          <div class="font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
-            <i data-lucide="shield" class="w-4 h-4 text-amber-500"></i>
-            15 Protected Pages (Completely Untouched)
-          </div>
-          <p class="text-zinc-600 dark:text-zinc-400">These 15 original pages are strictly protected and left untouched.</p>
+          <p class="text-zinc-600 dark:text-zinc-400">Every city page loads the master contact variable, floating Call &amp; WhatsApp buttons, and click analytics tracking.</p>
         </div>
       </div>
 
