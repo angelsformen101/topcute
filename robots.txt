@@ -10,19 +10,16 @@
 # ------------------------------------------
 User-agent: *
 Allow: /
-
 # Core Mega Metros & High-Tech Corridors
 Allow: /delhi
 Allow: /mumbai
 Allow: /bangalore
 Allow: /hyderabad
-
 # NCR Commercial Corridors & Satellites
 Allow: /gurgaon
 Allow: /noida
 Allow: /ghaziabad
 Allow: /bulandshahr
-
 # Major Commercial & Regional Powerhouses
 Allow: /pune
 Allow: /ahmedabad
@@ -30,7 +27,6 @@ Allow: /chandigarh
 Allow: /jaipur
 Allow: /lucknow
 Allow: /indore
-
 # Uttarakhand Heritage Markets (Founding Territory)
 Allow: /dehradun
 Allow: /mussoorie
@@ -40,18 +36,15 @@ Allow: /nainital
 Allow: /ramnagar
 Allow: /rudrapur
 Allow: /bhimtal
-
 # Himachal Pradesh & Mountain Retreats
 Allow: /oldmanali
 Allow: /himachal
-
 # Dehradun Sub-Districts & Micro-Zones
 Allow: /dehradun-isbt
 Allow: /rajpur-road-mussoorie-road
 Allow: /herbertpur-premnagar
 Allow: /harrawala-doiwala
 Allow: /selaqui-ghanta-ghar
-
 # Public Assets & Static Media
 Allow: /public/
 Allow: /*.css$
@@ -60,12 +53,10 @@ Allow: /*.webp$
 Allow: /*.png$
 Allow: /*.jpg$
 Allow: /*.svg$
-
 # LLM & Machine Context Endpoints
 Allow: /llms.txt
 Allow: /llms-full.txt
 Allow: /sitemap.xml
-
 # Disallow administrative, internal, and duplicate query paths
 Disallow: /admin/
 Disallow: /private/
@@ -74,16 +65,35 @@ Disallow: /_vercel/
 Disallow: /.vscode/
 Disallow: /.git/
 Disallow: /*?*
+Disallow: /admin
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
 
 # ------------------------------------------
 # 2. Google-Specific Crawlers 
 # ------------------------------------------
 User-agent: Googlebot
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: Googlebot-Image
 Allow: /public/
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 # ------------------------------------------
 # 3. AI / LLM Semantic Crawlers & Generative Search
@@ -91,34 +101,104 @@ Allow: /
 # ------------------------------------------
 User-agent: Google-Extended
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: Claude-Web
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: Amazonbot
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 User-agent: Diffbot
 Allow: /
 Crawl-delay: 2
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/index
+Disallow: /admin/index.html
+Disallow: /admin/api.php
+Disallow: /api.php
+Disallow: /api/
 
 # ------------------------------------------
 # 4. XML Sitemap & AI Knowledge Context Directives
