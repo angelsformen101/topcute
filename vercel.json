@@ -4,6 +4,21 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/manali",
+      "destination": "/oldmanali",
+      "permanent": true
+    },
+    {
+      "source": "/manali/",
+      "destination": "/oldmanali",
+      "permanent": true
+    },
+    {
+      "source": "/manali.html",
+      "destination": "/oldmanali",
+      "permanent": true
+    },
+    {
       "source": "/api.php",
       "destination": "/admin/api.php",
       "permanent": false

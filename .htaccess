@@ -1,6 +1,9 @@
 <IfModule mod_rewrite.c>
 RewriteEngine On
 
+# Permanent 301 redirect from legacy /manali URL to /oldmanali to preserve backlink equity
+RewriteRule ^manali(?:\.html)?/?$ /oldmanali [R=301,L,NC]
+
 # 1. Prevent exposing /admin/index.html in browser address bar (Redirect to clean /admin)
 RewriteCond %{THE_REQUEST} /admin/index\.html [NC]
 RewriteRule ^admin/index\.html$ /admin [R=302,L]

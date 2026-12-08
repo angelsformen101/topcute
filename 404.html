@@ -12,12 +12,18 @@
   <link rel="canonical" href="https://topcutegirls.org/" />
   <meta name="robots" content="noindex, follow" />
   
-  <!-- Instant Redirection to Home Page -->
-  <meta http-equiv="refresh" content="0; url=/">
+  <!-- Instant Redirection (/manali -> /oldmanali, others -> Home) -->
   <script>
-    // Instant client-side redirect
-    window.location.replace('/');
+    (function () {
+      var p = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
+      if (p === '/manali' || p === '/manali.html' || p.endsWith('/manali') || p.endsWith('/manali.html')) {
+        window.location.replace(window.location.pathname.replace(/manali(?:\.html)?\/?$/i, 'oldmanali'));
+      } else {
+        window.location.replace('/');
+      }
+    })();
   </script>
+  <noscript><meta http-equiv="refresh" content="0; url=/"></noscript>
 
   <style>
     * {
